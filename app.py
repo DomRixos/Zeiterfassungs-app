@@ -23,6 +23,14 @@ st.markdown("""
         display: flex;
         align-items: center;
         justify-content: space-between;
+        overflow: hidden;
+        position: relative;
+    }
+    .wm-header-left {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 1;
     }
     .wm-logo {
         font-size: 1.4rem;
@@ -32,9 +40,16 @@ st.markdown("""
         text-transform: uppercase;
     }
     .wm-subtitle {
-        color: #999;
-        font-size: 0.85rem;
+        color: #666;
+        font-size: 0.75rem;
         font-weight: 400;
+        letter-spacing: 0.3px;
+    }
+    .wm-shapes {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        opacity: 0.9;
     }
 
     h1 { color: #1a1a1a !important; font-weight: 800 !important; }
@@ -181,8 +196,18 @@ st.markdown("""
 </style>
 
 <div class="wm-header">
-  <div class="wm-logo">WALTER MEIER</div>
-  <div class="wm-subtitle">Zeiterfassung</div>
+  <div class="wm-header-left">
+    <div class="wm-logo">WALTER MEIER</div>
+    <div class="wm-subtitle">Zeiterfassung</div>
+  </div>
+  <div class="wm-shapes">
+    <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="8,0 36,6 28,44 0,38" fill="#C4D600"/>
+    </svg>
+    <svg width="28" height="44" viewBox="0 0 28 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="28,0 28,44 0,44 6,18" fill="#C4D600"/>
+    </svg>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
