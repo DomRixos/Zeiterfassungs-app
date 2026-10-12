@@ -181,7 +181,7 @@ KATEGORIEN_FILE = "zeiterfassung_kategorien.json"
 PASSWORDS_FILE  = "zeiterfassung_passwords.json"
 
 ENTRY_COLS = ["id", "person", "kategorie", "datum", "start", "ende", "stunden", "notiz", "erfasst_am"]
-DEFAULT_KATEGORIEN = ["Meeting", "Tasks", "Workshop", "Projekttask"]
+DEFAULT_KATEGORIEN = ["Meeting", "Workshop", "Projekttask"]
 ADMIN_USER = "admin"
 
 
@@ -515,6 +515,35 @@ with tab_kat:
                 save_kategorien(kategorien)
                 st.success(f"Kategorie '{new_kat.strip()}' erstellt!")
                 st.rerun()
+
+    if admin:
+        st.markdown("---")
+        st.markdown("**Admin: Benutzer verwalten**")
+        passwords_admin = load_passwords()
+        users = [u for u in passwords_admin.keys() if not is_admin(u)]
+        if not users:
+            st.info("Keine Benutzer vorhanden.")
+        else:
+            for u in users:
+                col_u, col_del = st.columns([4, 1])
+                col_u.write(f"[ - ] {u}")
+                if col_del.button("[ x ]", key=f"duser_{u}", help=f"{u} löschen"):
+                    del passwords_admin[u]
+                    save_passwords(passwords_admin)
+                    df_all = load_entries()
+                    df_all = df_all[df_all["person"] != u]
+                    save_entries(df_all)
+                    st.success(f"Benutzer '{u}' und alle Einträge gelöscht.")
+                    st.rerun()
+
+        st.markdown("---")
+        st.markdown("**Admin: Alle Zeiten zurücksetzen**")
+        st.warning("Löscht alle Zeiteinträge aller Benutzer unwiderruflich.")
+        if st.button("[ ! ] Alle Zeiten löschen"):
+            if os.path.exists(ENTRIES_FILE):
+                os.remove(ENTRIES_FILE)
+            st.success("Alle Zeiteinträge wurden gelöscht.")
+            st.rerun()
 
     st.markdown("---")
     st.markdown("**Passwort ändern:**")
