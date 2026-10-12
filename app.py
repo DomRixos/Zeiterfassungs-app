@@ -112,10 +112,21 @@ st.markdown("""
 
     button[data-testid="stNumberInputStepUp"],
     button[data-testid="stNumberInputStepDown"] {
-        background-color: #1a1a1a !important;
+        background-color: transparent !important;
         color: #C4D600 !important;
         border: none !important;
-        border-radius: 3px !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 4px !important;
+        font-size: 0.8rem !important;
+        min-width: unset !important;
+        width: auto !important;
+        font-weight: 400 !important;
+    }
+    button[data-testid="stNumberInputStepUp"]:hover,
+    button[data-testid="stNumberInputStepDown"]:hover {
+        background-color: transparent !important;
+        color: #a8b800 !important;
     }
 
     div[data-baseweb="select"] > div {
