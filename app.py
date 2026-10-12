@@ -16,7 +16,7 @@ st.markdown("""
     }
 
     .wm-header {
-        background: #C4D600;
+        background: linear-gradient(to right, #C4D600 40%, #ffffff 100%);
         padding: 1rem 1.5rem;
         border-radius: 8px;
         margin-bottom: 1.5rem;
@@ -33,24 +33,23 @@ st.markdown("""
         z-index: 1;
     }
     .wm-logo {
-        font-size: 1.4rem;
-        font-weight: 800;
-        color: #1a1a1a;
-        letter-spacing: 1px;
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: #ffffff;
+        letter-spacing: 2px;
         text-transform: uppercase;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.15);
     }
     .wm-subtitle {
-        color: #1a1a1a;
-        font-size: 0.75rem;
-        font-weight: 400;
-        letter-spacing: 0.3px;
-        opacity: 0.6;
+        color: rgba(255,255,255,0.75);
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
     }
     .wm-shapes {
         display: flex;
         align-items: center;
         gap: 6px;
-        opacity: 0.9;
     }
 
     h1 { color: #1a1a1a !important; font-weight: 800 !important; }
@@ -202,11 +201,11 @@ st.markdown("""
     <div class="wm-subtitle">Zeiterfassung</div>
   </div>
   <div class="wm-shapes">
-    <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="8,0 36,6 28,44 0,38" fill="#1a1a1a" opacity="0.15"/>
+    <svg width="36" height="48" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="8,0 36,6 28,48 0,42" fill="#C4D600"/>
     </svg>
-    <svg width="28" height="44" viewBox="0 0 28 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="28,0 28,44 0,44 6,18" fill="#1a1a1a" opacity="0.15"/>
+    <svg width="30" height="48" viewBox="0 0 30 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="30,0 30,48 0,48 7,18" fill="#C4D600"/>
     </svg>
   </div>
 </div>
