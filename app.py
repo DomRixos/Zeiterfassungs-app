@@ -316,16 +316,16 @@ if col_logout.button("Logout"):
 # ── Tabs ──────────────────────────────────────────────────────────────────────
 if admin:
     tab_new, tab_my, tab_overview, tab_kat = st.tabs([
-        "+ Zeit erfassen",
-        "= Meine Einträge",
-        "~ Auswertung",
-        "# Kategorien"
+        "Zeit erfassen",
+        "Meine Einträge",
+        "Auswertung",
+        "Kategorien"
     ])
 else:
     tab_new, tab_my, tab_kat = st.tabs([
-        "+ Zeit erfassen",
-        "= Meine Einträge",
-        "# Kategorien"
+        "Zeit erfassen",
+        "Meine Einträge",
+        "Kategorien"
     ])
     tab_overview = None
 
