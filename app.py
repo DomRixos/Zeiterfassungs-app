@@ -155,6 +155,18 @@ st.markdown("""
         color: #aaa;
     }
     .wm-footer strong { color: #1a1a1a; }
+
+    .role-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+    .role-admin { background: #C4D600; color: #1a1a1a; }
+    .role-user  { background: #e0e0e0; color: #555; }
 </style>
 
 <div class="wm-header">
@@ -164,34 +176,46 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ── Dateien ───────────────────────────────────────────────────────────────────
-ENTRIES_FILE   = "zeiterfassung_eintraege.csv"
-PROJECTS_FILE  = "zeiterfassung_projekte.json"
-PASSWORDS_FILE = "zeiterfassung_passwords.json"
+ENTRIES_FILE    = "zeiterfassung_eintraege.csv"
+KATEGORIEN_FILE = "zeiterfassung_kategorien.json"
+PASSWORDS_FILE  = "zeiterfassung_passwords.json"
 
-ENTRY_COLS = ["id", "person", "projekt", "datum", "start", "ende", "stunden", "notiz", "erfasst_am"]
-DEFAULT_PROJECTS = ["Meeting", "Tasks", "Workshop"]
+ENTRY_COLS = ["id", "person", "kategorie", "datum", "start", "ende", "stunden", "notiz", "erfasst_am"]
+DEFAULT_KATEGORIEN = ["Meeting", "Tasks", "Workshop", "Projekttask"]
+ADMIN_USER = "admin"
+
 
 def load_entries() -> pd.DataFrame:
     if os.path.exists(ENTRIES_FILE):
         df = pd.read_csv(ENTRIES_FILE, dtype=str)
+        if "projekt" in df.columns and "kategorie" not in df.columns:
+            df = df.rename(columns={"projekt": "kategorie"})
         for c in ENTRY_COLS:
             if c not in df.columns:
                 df[c] = ""
         return df[ENTRY_COLS]
     return pd.DataFrame(columns=ENTRY_COLS)
 
+
 def save_entries(df: pd.DataFrame):
     df.to_csv(ENTRIES_FILE, index=False)
 
-def load_projects() -> list:
-    if os.path.exists(PROJECTS_FILE):
-        with open(PROJECTS_FILE) as f:
-            return json.load(f)
-    return DEFAULT_PROJECTS.copy()
 
-def save_projects(projects: list):
-    with open(PROJECTS_FILE, "w") as f:
-        json.dump(projects, f)
+def load_kategorien() -> list:
+    if os.path.exists(KATEGORIEN_FILE):
+        with open(KATEGORIEN_FILE) as f:
+            return json.load(f)
+    old = "zeiterfassung_projekte.json"
+    if os.path.exists(old):
+        with open(old) as f:
+            return json.load(f)
+    return DEFAULT_KATEGORIEN.copy()
+
+
+def save_kategorien(kategorien: list):
+    with open(KATEGORIEN_FILE, "w") as f:
+        json.dump(kategorien, f)
+
 
 def load_passwords() -> dict:
     if os.path.exists(PASSWORDS_FILE):
@@ -199,29 +223,38 @@ def load_passwords() -> dict:
             return json.load(f)
     return {}
 
+
 def save_passwords(passwords: dict):
     with open(PASSWORDS_FILE, "w") as f:
         json.dump(passwords, f)
 
+
 def hash_pw(pw: str) -> str:
     return hashlib.sha256(pw.encode()).hexdigest()
+
+
+def is_admin(name: str) -> bool:
+    return name.lower() == ADMIN_USER.lower()
+
 
 def next_id(df: pd.DataFrame) -> str:
     if df.empty:
         return "1"
     return str(int(df["id"].astype(int).max()) + 1)
 
+
 def float_to_hhmm(h: float) -> str:
     hours = int(h)
     minutes = round((h - hours) * 60)
     return f"{hours}h {minutes:02d}m"
 
-# ── Session state ─────────────────────────────────────────────────────────────
-for key in ["person", "authenticated"]:
-    if key not in st.session_state:
-        st.session_state[key] = "" if key == "person" else False
 
-# ── Login / Passwort ──────────────────────────────────────────────────────────
+# ── Session state ─────────────────────────────────────────────────────────────
+for key, default in [("person", ""), ("authenticated", False)]:
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+# ── Login ─────────────────────────────────────────────────────────────────────
 st.title("Zeiterfassung")
 
 if not st.session_state.person or not st.session_state.authenticated:
@@ -241,7 +274,6 @@ if not st.session_state.person or not st.session_state.authenticated:
         elif not pw:
             st.error("Bitte Passwort eingeben.")
         elif name not in passwords:
-            # Erstes Login: Passwort setzen
             passwords[name] = hash_pw(pw)
             save_passwords(passwords)
             st.session_state.person = name
@@ -258,23 +290,33 @@ if not st.session_state.person or not st.session_state.authenticated:
     st.caption("Erster Login: Passwort wird automatisch gesetzt.")
     st.stop()
 
-person   = st.session_state.person
-projects = load_projects()
+person     = st.session_state.person
+admin      = is_admin(person)
+kategorien = load_kategorien()
 
 col_title, col_logout = st.columns([6, 1])
-col_title.caption(f"Eingeloggt als **{person}**")
+badge = f'<span class="role-badge role-{"admin" if admin else "user"}">{"Admin" if admin else "User"}</span>'
+col_title.markdown(f"Eingeloggt als **{person}** {badge}", unsafe_allow_html=True)
 if col_logout.button("Logout"):
     st.session_state.person = ""
     st.session_state.authenticated = False
     st.rerun()
 
 # ── Tabs ──────────────────────────────────────────────────────────────────────
-tab_new, tab_my, tab_overview, tab_projects = st.tabs([
-    "+ Zeit erfassen",
-    "= Meine Einträge",
-    "~ Auswertung",
-    "# Projekte"
-])
+if admin:
+    tab_new, tab_my, tab_overview, tab_kat = st.tabs([
+        "+ Zeit erfassen",
+        "= Meine Einträge",
+        "~ Auswertung",
+        "# Kategorien"
+    ])
+else:
+    tab_new, tab_my, tab_kat = st.tabs([
+        "+ Zeit erfassen",
+        "= Meine Einträge",
+        "# Kategorien"
+    ])
+    tab_overview = None
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 1 – ZEIT ERFASSEN
@@ -283,8 +325,8 @@ with tab_new:
     st.subheader("Neue Zeit erfassen")
 
     with st.form("new_entry", clear_on_submit=True):
-        projekt = st.selectbox("Projekt *", projects)
-        datum   = st.date_input("Datum *", value=date.today())
+        kategorie = st.selectbox("Kategorie *", kategorien)
+        datum     = st.date_input("Datum *", value=date.today())
 
         col1, col2 = st.columns(2)
         start_h = col1.number_input("Start – Stunde", min_value=0, max_value=23, value=8)
@@ -309,7 +351,7 @@ with tab_new:
             new_row = {
                 "id":         next_id(df),
                 "person":     person,
-                "projekt":    projekt,
+                "kategorie":  kategorie,
                 "datum":      datum.isoformat(),
                 "start":      start_str,
                 "ende":       ende_str,
@@ -319,7 +361,7 @@ with tab_new:
             }
             df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
             save_entries(df)
-            st.success(f"[ok] {float_to_hhmm(diff)} auf **{projekt}** gespeichert!")
+            st.success(f"[ok] {float_to_hhmm(diff)} auf **{kategorie}** gespeichert!")
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 2 – MEINE EINTRÄGE
@@ -341,15 +383,15 @@ with tab_my:
 
         st.markdown("---")
 
-        filter_proj = st.selectbox("Projekt filtern", ["Alle"] + sorted(mine["projekt"].unique().tolist()), key="my_filter")
-        if filter_proj != "Alle":
-            mine = mine[mine["projekt"] == filter_proj]
+        filter_kat = st.selectbox("Kategorie filtern", ["Alle"] + sorted(mine["kategorie"].unique().tolist()), key="my_filter")
+        if filter_kat != "Alle":
+            mine = mine[mine["kategorie"] == filter_kat]
 
         for _, row in mine.sort_values("datum", ascending=False).iterrows():
             h = float(row["stunden"])
-            with st.expander(f"**{row['datum']}** · {row['projekt']} · {float_to_hhmm(h)}", expanded=False):
+            with st.expander(f"**{row['datum']}** · {row['kategorie']} · {float_to_hhmm(h)}", expanded=False):
                 st.write(f"**Zeit:** {row['start']} – {row['ende']}")
-                st.write(f"**Projekt:** {row['projekt']}")
+                st.write(f"**Kategorie:** {row['kategorie']}")
                 if row["notiz"]:
                     st.write(f"**Notiz:** {row['notiz']}")
                 st.caption(f"Erfasst am {row['erfasst_am']}")
@@ -361,122 +403,117 @@ with tab_my:
                     st.rerun()
 
         st.markdown("---")
-        export = mine[["datum","projekt","start","ende","stunden","notiz"]].copy()
-        export.columns = ["Datum","Projekt","Start","Ende","Stunden","Notiz"]
+        export = mine[["datum","kategorie","start","ende","stunden","notiz"]].copy()
+        export.columns = ["Datum","Kategorie","Start","Ende","Stunden","Notiz"]
         csv = export.to_csv(index=False, sep=";").encode("utf-8-sig")
         st.download_button("[ v ] Meine Einträge exportieren (CSV)", csv,
                            f"zeit_{person}_{date.today()}.csv", "text/csv")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# TAB 3 – AUSWERTUNG
+# TAB 3 – AUSWERTUNG (nur Admin)
 # ══════════════════════════════════════════════════════════════════════════════
-with tab_overview:
-    st.subheader("Auswertung – alle Personen")
-    df = load_entries()
+if admin and tab_overview is not None:
+    with tab_overview:
+        st.subheader("Auswertung – alle Personen")
+        df = load_entries()
 
-    if df.empty:
-        st.info("Noch keine Einträge vorhanden.")
-    else:
-        df["stunden_num"] = pd.to_numeric(df["stunden"], errors="coerce").fillna(0)
-        df["datum_dt"]    = pd.to_datetime(df["datum"], errors="coerce")
-        df["monat"]       = df["datum_dt"].dt.to_period("M").astype(str)
-
-        # Zeitraum Filter
-        col_f1, col_f2 = st.columns(2)
-        date_from = col_f1.date_input("Von", value=date.today() - timedelta(days=90))
-        date_to   = col_f2.date_input("Bis", value=date.today())
-
-        mask     = (df["datum_dt"].dt.date >= date_from) & (df["datum_dt"].dt.date <= date_to)
-        filtered = df[mask].copy()
-
-        if filtered.empty:
-            st.info("Keine Einträge im gewählten Zeitraum.")
+        if df.empty:
+            st.info("Noch keine Einträge vorhanden.")
         else:
-            total_h = filtered["stunden_num"].sum()
-            st.metric("Total Stunden im Zeitraum", float_to_hhmm(total_h))
-            st.markdown("---")
+            df["stunden_num"] = pd.to_numeric(df["stunden"], errors="coerce").fillna(0)
+            df["datum_dt"]    = pd.to_datetime(df["datum"], errors="coerce")
+            df["monat"]       = df["datum_dt"].dt.to_period("M").astype(str)
 
-            # ── Stunden pro Projekt (gesamt) ──────────────────────────────
-            st.markdown("#### Stunden pro Projekt (gesamt)")
-            proj_sum = (
-                filtered.groupby("projekt")["stunden_num"]
-                .sum().reset_index()
-                .rename(columns={"stunden_num": "Stunden"})
-                .sort_values("Stunden", ascending=False)
-            )
-            proj_sum["Formatiert"] = proj_sum["Stunden"].apply(float_to_hhmm)
-            proj_sum["Anteil %"]   = (proj_sum["Stunden"] / proj_sum["Stunden"].sum() * 100).round(1)
-            st.dataframe(
-                proj_sum[["projekt","Formatiert","Anteil %"]].rename(columns={"projekt":"Projekt"}),
-                use_container_width=True, hide_index=True
-            )
-            st.bar_chart(proj_sum.set_index("projekt")["Stunden"], color="#C4D600")
+            col_f1, col_f2 = st.columns(2)
+            date_from = col_f1.date_input("Von", value=date.today() - timedelta(days=90))
+            date_to   = col_f2.date_input("Bis", value=date.today())
 
-            st.markdown("---")
+            mask     = (df["datum_dt"].dt.date >= date_from) & (df["datum_dt"].dt.date <= date_to)
+            filtered = df[mask].copy()
 
-            # ── Stunden pro Projekt pro Monat ─────────────────────────────
-            st.markdown("#### Stunden pro Projekt pro Monat")
-            monat_proj = (
-                filtered.groupby(["monat","projekt"])["stunden_num"]
-                .sum().unstack(fill_value=0).round(2)
-            )
-            monat_proj.index.name = "Monat"
-            st.dataframe(monat_proj, use_container_width=True)
+            if filtered.empty:
+                st.info("Keine Einträge im gewählten Zeitraum.")
+            else:
+                st.metric("Total Stunden im Zeitraum", float_to_hhmm(filtered["stunden_num"].sum()))
+                st.markdown("---")
 
-            # Balkendiagramm pro Monat (total)
-            monat_total = filtered.groupby("monat")["stunden_num"].sum().reset_index()
-            monat_total.columns = ["Monat","Stunden"]
-            st.bar_chart(monat_total.set_index("Monat")["Stunden"], color="#C4D600")
+                st.markdown("#### Stunden pro Kategorie (gesamt)")
+                kat_sum = (
+                    filtered.groupby("kategorie")["stunden_num"]
+                    .sum().reset_index()
+                    .rename(columns={"stunden_num": "Stunden"})
+                    .sort_values("Stunden", ascending=False)
+                )
+                kat_sum["Formatiert"] = kat_sum["Stunden"].apply(float_to_hhmm)
+                kat_sum["Anteil %"]   = (kat_sum["Stunden"] / kat_sum["Stunden"].sum() * 100).round(1)
+                st.dataframe(
+                    kat_sum[["kategorie","Formatiert","Anteil %"]].rename(columns={"kategorie":"Kategorie"}),
+                    use_container_width=True, hide_index=True
+                )
+                st.bar_chart(kat_sum.set_index("kategorie")["Stunden"], color="#C4D600")
 
-            st.markdown("---")
+                st.markdown("---")
 
-            # ── Pro Person & Projekt ───────────────────────────────────────
-            st.markdown("#### Stunden pro Person & Projekt")
-            pivot = (
-                filtered.groupby(["person","projekt"])["stunden_num"]
-                .sum().unstack(fill_value=0).round(2)
-            )
-            pivot.index.name = "Person"
-            st.dataframe(pivot, use_container_width=True)
+                st.markdown("#### Stunden pro Kategorie pro Monat")
+                monat_kat = (
+                    filtered.groupby(["monat","kategorie"])["stunden_num"]
+                    .sum().unstack(fill_value=0).round(2)
+                )
+                monat_kat.index.name = "Monat"
+                st.dataframe(monat_kat, use_container_width=True)
 
-            st.markdown("---")
-            export_all = filtered[["datum","person","projekt","start","ende","stunden","notiz"]].copy()
-            export_all.columns = ["Datum","Person","Projekt","Start","Ende","Stunden","Notiz"]
-            csv_all = export_all.to_csv(index=False, sep=";").encode("utf-8-sig")
-            st.download_button("[ v ] Alle Einträge exportieren (CSV)", csv_all,
-                               f"zeiterfassung_export_{date.today()}.csv", "text/csv")
+                monat_total = filtered.groupby("monat")["stunden_num"].sum().reset_index()
+                monat_total.columns = ["Monat","Stunden"]
+                st.bar_chart(monat_total.set_index("Monat")["Stunden"], color="#C4D600")
+
+                st.markdown("---")
+
+                st.markdown("#### Stunden pro Person & Kategorie")
+                pivot = (
+                    filtered.groupby(["person","kategorie"])["stunden_num"]
+                    .sum().unstack(fill_value=0).round(2)
+                )
+                pivot.index.name = "Person"
+                st.dataframe(pivot, use_container_width=True)
+
+                st.markdown("---")
+                export_all = filtered[["datum","person","kategorie","start","ende","stunden","notiz"]].copy()
+                export_all.columns = ["Datum","Person","Kategorie","Start","Ende","Stunden","Notiz"]
+                csv_all = export_all.to_csv(index=False, sep=";").encode("utf-8-sig")
+                st.download_button("[ v ] Alle Einträge exportieren (CSV)", csv_all,
+                                   f"zeiterfassung_export_{date.today()}.csv", "text/csv")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# TAB 4 – PROJEKTE VERWALTEN
+# TAB 4 – KATEGORIEN VERWALTEN
 # ══════════════════════════════════════════════════════════════════════════════
-with tab_projects:
-    st.subheader("Projekte verwalten")
-    projects = load_projects()
+with tab_kat:
+    st.subheader("Kategorien verwalten")
+    kategorien = load_kategorien()
 
-    st.markdown("**Bestehende Projekte:**")
-    for p in projects:
+    st.markdown("**Bestehende Kategorien:**")
+    for k in kategorien:
         col_p, col_d = st.columns([4, 1])
-        col_p.write(f"[ - ] {p}")
-        if p not in DEFAULT_PROJECTS:
-            if col_d.button("[ x ]", key=f"dproj_{p}", help=f"{p} löschen"):
-                projects.remove(p)
-                save_projects(projects)
-                st.success(f"Projekt '{p}' gelöscht.")
+        col_p.write(f"[ - ] {k}")
+        if k not in DEFAULT_KATEGORIEN:
+            if col_d.button("[ x ]", key=f"dkat_{k}", help=f"{k} löschen"):
+                kategorien.remove(k)
+                save_kategorien(kategorien)
+                st.success(f"Kategorie '{k}' gelöscht.")
                 st.rerun()
 
     st.markdown("---")
-    st.markdown("**Neues Projekt erstellen:**")
-    with st.form("new_project", clear_on_submit=True):
-        new_proj = st.text_input("Projektname", placeholder="z.B. Kundenpräsentation")
-        if st.form_submit_button("[ + ] Projekt hinzufügen", use_container_width=True):
-            if not new_proj.strip():
-                st.error("Bitte einen Projektnamen eingeben.")
-            elif new_proj.strip() in projects:
-                st.warning("Dieses Projekt existiert bereits.")
+    st.markdown("**Neue Kategorie erstellen:**")
+    with st.form("new_kat", clear_on_submit=True):
+        new_kat = st.text_input("Kategoriename", placeholder="z.B. Kundenpräsentation")
+        if st.form_submit_button("[ + ] Kategorie hinzufügen", use_container_width=True):
+            if not new_kat.strip():
+                st.error("Bitte einen Kategorienamen eingeben.")
+            elif new_kat.strip() in kategorien:
+                st.warning("Diese Kategorie existiert bereits.")
             else:
-                projects.append(new_proj.strip())
-                save_projects(projects)
-                st.success(f"Projekt '{new_proj.strip()}' erstellt!")
+                kategorien.append(new_kat.strip())
+                save_kategorien(kategorien)
+                st.success(f"Kategorie '{new_kat.strip()}' erstellt!")
                 st.rerun()
 
     st.markdown("---")
