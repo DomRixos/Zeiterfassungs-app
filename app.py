@@ -528,22 +528,46 @@ with tab_kat:
                 col_u, col_del = st.columns([4, 1])
                 col_u.write(f"[ - ] {u}")
                 if col_del.button("[ x ]", key=f"duser_{u}", help=f"{u} löschen"):
-                    del passwords_admin[u]
-                    save_passwords(passwords_admin)
-                    df_all = load_entries()
-                    df_all = df_all[df_all["person"] != u]
-                    save_entries(df_all)
-                    st.success(f"Benutzer '{u}' und alle Einträge gelöscht.")
-                    st.rerun()
+                    st.session_state[f"confirm_del_{u}"] = True
+
+                if st.session_state.get(f"confirm_del_{u}"):
+                    st.warning(f"Benutzer **{u}** löschen?")
+                    del_zeiten = st.checkbox(f"Auch alle Zeiteinträge von {u} löschen", key=f"delz_{u}", value=True)
+                    col_ja, col_nein = st.columns(2)
+                    if col_ja.button("[ ! ] Ja, löschen", key=f"ja_{u}"):
+                        del passwords_admin[u]
+                        save_passwords(passwords_admin)
+                        if del_zeiten:
+                            df_all = load_entries()
+                            df_all = df_all[df_all["person"] != u]
+                            save_entries(df_all)
+                            st.success(f"Benutzer '{u}' und alle Einträge gelöscht.")
+                        else:
+                            st.success(f"Benutzer '{u}' gelöscht (Einträge behalten).")
+                        st.session_state.pop(f"confirm_del_{u}", None)
+                        st.rerun()
+                    if col_nein.button("Abbrechen", key=f"nein_{u}"):
+                        st.session_state.pop(f"confirm_del_{u}", None)
+                        st.rerun()
 
         st.markdown("---")
         st.markdown("**Admin: Alle Zeiten zurücksetzen**")
         st.warning("Löscht alle Zeiteinträge aller Benutzer unwiderruflich.")
         if st.button("[ ! ] Alle Zeiten löschen"):
-            if os.path.exists(ENTRIES_FILE):
-                os.remove(ENTRIES_FILE)
-            st.success("Alle Zeiteinträge wurden gelöscht.")
-            st.rerun()
+            st.session_state["confirm_reset"] = True
+
+        if st.session_state.get("confirm_reset"):
+            st.error("Wirklich alle Zeiteinträge aller Benutzer löschen? Diese Aktion kann nicht rückgängig gemacht werden.")
+            col_r1, col_r2 = st.columns(2)
+            if col_r1.button("[ ! ] Ja, alle löschen"):
+                if os.path.exists(ENTRIES_FILE):
+                    os.remove(ENTRIES_FILE)
+                st.session_state.pop("confirm_reset", None)
+                st.success("Alle Zeiteinträge wurden gelöscht.")
+                st.rerun()
+            if col_r2.button("Abbrechen", key="reset_nein"):
+                st.session_state.pop("confirm_reset", None)
+                st.rerun()
 
     st.markdown("---")
     st.markdown("**Passwort ändern:**")
