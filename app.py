@@ -16,7 +16,7 @@ st.markdown("""
     }
 
     .wm-header {
-        background: #1a1a1a;
+        background: #C4D600;
         padding: 1rem 1.5rem;
         border-radius: 8px;
         margin-bottom: 1.5rem;
@@ -35,15 +35,16 @@ st.markdown("""
     .wm-logo {
         font-size: 1.4rem;
         font-weight: 800;
-        color: #C4D600;
+        color: #1a1a1a;
         letter-spacing: 1px;
         text-transform: uppercase;
     }
     .wm-subtitle {
-        color: #666;
+        color: #1a1a1a;
         font-size: 0.75rem;
         font-weight: 400;
         letter-spacing: 0.3px;
+        opacity: 0.6;
     }
     .wm-shapes {
         display: flex;
@@ -202,10 +203,10 @@ st.markdown("""
   </div>
   <div class="wm-shapes">
     <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="8,0 36,6 28,44 0,38" fill="#C4D600"/>
+      <polygon points="8,0 36,6 28,44 0,38" fill="#1a1a1a" opacity="0.15"/>
     </svg>
     <svg width="28" height="44" viewBox="0 0 28 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <polygon points="28,0 28,44 0,44 6,18" fill="#C4D600"/>
+      <polygon points="28,0 28,44 0,44 6,18" fill="#1a1a1a" opacity="0.15"/>
     </svg>
   </div>
 </div>
