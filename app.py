@@ -9,7 +9,7 @@ st.set_page_config(page_title="Walter Meier – Zeiterfassung", page_icon=None, 
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
@@ -33,25 +33,18 @@ st.markdown("""
         z-index: 1;
     }
     .wm-logo {
-        font-family: 'Barlow', 'Arial Black', sans-serif;
-        font-size: 2rem;
+        font-size: 1.5rem;
         font-weight: 900;
         color: #ffffff;
-        letter-spacing: 3px;
+        letter-spacing: 2px;
         text-transform: uppercase;
-        text-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        line-height: 1;
-        transform: scaleX(1.15);
-        transform-origin: left;
-        display: inline-block;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.15);
     }
     .wm-subtitle {
-        color: rgba(255,255,255,0.8);
+        color: rgba(255,255,255,0.75);
         font-size: 0.72rem;
         font-weight: 500;
-        letter-spacing: 1px;
-        margin-top: 3px;
-        font-style: italic;
+        letter-spacing: 0.5px;
     }
     .wm-shapes {
         display: flex;
@@ -205,7 +198,7 @@ st.markdown("""
 <div class="wm-header">
   <div class="wm-header-left">
     <div class="wm-logo">WALTER MEIER</div>
-    <div class="wm-subtitle">solutions that fit · Zeiterfassung</div>
+    <div class="wm-subtitle">Zeiterfassung</div>
   </div>
   <div class="wm-shapes">
     <svg width="36" height="48" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">
