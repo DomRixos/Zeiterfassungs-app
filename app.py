@@ -182,7 +182,7 @@ PASSWORDS_FILE  = "zeiterfassung_passwords.json"
 
 ENTRY_COLS = ["id", "person", "kategorie", "datum", "start", "ende", "stunden", "notiz", "erfasst_am"]
 DEFAULT_KATEGORIEN = ["Meeting", "Workshop", "Projekttask"]
-ADMIN_USER = "admin"
+ADMIN_USER = "Thomas Wicki"
 
 
 def load_entries() -> pd.DataFrame:
