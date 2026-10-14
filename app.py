@@ -9,14 +9,14 @@ st.set_page_config(page_title="Walter Meier – Zeiterfassung", page_icon=None, 
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@900&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
     }
 
     .wm-header {
-        background: linear-gradient(to right, #C4D600 40%, #ffffff 100%);
+        background: #ffffff;
         padding: 1rem 1.5rem;
         border-radius: 8px;
         margin-bottom: 1.5rem;
@@ -24,7 +24,7 @@ st.markdown("""
         align-items: center;
         justify-content: space-between;
         overflow: hidden;
-        position: relative;
+        border: 1px solid #e8e8e8;
     }
     .wm-header-left {
         display: flex;
@@ -33,18 +33,30 @@ st.markdown("""
         z-index: 1;
     }
     .wm-logo {
-        font-size: 1.5rem;
+        font-family: 'Barlow', 'Arial Black', sans-serif;
+        font-size: 2.2rem;
         font-weight: 900;
-        color: #ffffff;
+        color: #C4D600;
         letter-spacing: 2px;
         text-transform: uppercase;
-        text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        line-height: 1;
+        transform: scaleX(1.1);
+        transform-origin: left;
+        display: inline-block;
     }
     .wm-subtitle {
-        color: rgba(255,255,255,0.75);
-        font-size: 0.72rem;
-        font-weight: 500;
-        letter-spacing: 0.5px;
+        color: #1a1a1a;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        margin-top: 2px;
+        font-style: italic;
+    }
+    .wm-app-label {
+        color: #888;
+        font-size: 0.75rem;
+        font-weight: 400;
+        margin-top: 1px;
     }
     .wm-shapes {
         display: flex;
@@ -198,7 +210,8 @@ st.markdown("""
 <div class="wm-header">
   <div class="wm-header-left">
     <div class="wm-logo">WALTER MEIER</div>
-    <div class="wm-subtitle">Zeiterfassung</div>
+    <div class="wm-subtitle">solutions that fit</div>
+    <div class="wm-app-label">Zeiterfassung</div>
   </div>
   <div class="wm-shapes">
     <svg width="36" height="48" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -365,19 +378,17 @@ with tab_new:
         datum     = st.date_input("Datum *", value=date.today())
 
         col1, col2 = st.columns(2)
-        start_h = col1.number_input("Start – Stunde", min_value=0, max_value=23, value=8)
-        start_m = col1.number_input("Start – Minute", min_value=0, max_value=59, value=0, step=15)
-        ende_h  = col2.number_input("Ende – Stunde",  min_value=0, max_value=23, value=17)
-        ende_m  = col2.number_input("Ende – Minute",  min_value=0, max_value=59, value=0, step=15)
+        start_t = col1.time_input("Startzeit *", value=datetime.strptime("08:00", "%H:%M").time(), step=900)
+        ende_t  = col2.time_input("Endzeit *",   value=datetime.strptime("17:00", "%H:%M").time(), step=900)
 
         notiz     = st.text_input("Notiz (optional)", placeholder="Was habe ich gemacht?")
         submitted = st.form_submit_button("[ + ] Zeit speichern", use_container_width=True)
 
     if submitted:
-        start_str = f"{start_h:02d}:{start_m:02d}"
-        ende_str  = f"{ende_h:02d}:{ende_m:02d}"
-        start_dt  = datetime.strptime(start_str, "%H:%M")
-        ende_dt   = datetime.strptime(ende_str,  "%H:%M")
+        start_str = start_t.strftime("%H:%M")
+        ende_str  = ende_t.strftime("%H:%M")
+        start_dt  = datetime.combine(date.today(), start_t)
+        ende_dt   = datetime.combine(date.today(), ende_t)
 
         if ende_dt <= start_dt:
             st.error("Endzeit muss nach der Startzeit liegen.")
