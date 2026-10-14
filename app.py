@@ -9,7 +9,7 @@ st.set_page_config(page_title="Walter Meier – Zeiterfassung", page_icon=None, 
 
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@700;800;900&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
@@ -33,15 +33,12 @@ st.markdown("""
         z-index: 1;
     }
     .wm-logo {
-        font-family: 'Barlow Condensed', 'Arial Black', Impact, sans-serif;
-        font-size: 2.6rem;
+        font-family: 'DM Sans', 'Inter', sans-serif;
+        font-size: 2.2rem;
         font-weight: 900;
         color: #C4D600;
-        letter-spacing: 4px;
-        text-transform: uppercase;
+        letter-spacing: 0px;
         line-height: 1;
-        transform: scaleX(1.45);
-        transform-origin: left;
         display: inline-block;
     }
     .wm-subtitle {
@@ -209,7 +206,7 @@ st.markdown("""
 
 <div class="wm-header">
   <div class="wm-header-left">
-    <div class="wm-logo">WALTER MEIER</div>
+    <div class="wm-logo">Walter Meier</div>
     <div class="wm-subtitle">solutions that fit</div>
     <div class="wm-app-label">Zeiterfassung</div>
   </div>
