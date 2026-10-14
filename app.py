@@ -630,4 +630,4 @@ with tab_kat:
                 save_passwords(passwords)
                 st.success("Passwort erfolgreich geändert.")
 
-st.markdown('<div class="wm-footer"><strong>WALTER MEIER</strong> · Zeiterfassung</div>', unsafe_allow_html=True)
+st.markdown('<div class="wm-footer"><strong>Walter Meier Fertigungslösungen AG</strong></div>', unsafe_allow_html=True)
