@@ -17,7 +17,7 @@ st.markdown("""
 
     .wm-header {
         background: #ffffff;
-        padding: 1rem 1.5rem;
+        padding: 1rem 1.5rem 1rem 0.5rem;
         border-radius: 8px;
         margin-bottom: 1.5rem;
         display: flex;
