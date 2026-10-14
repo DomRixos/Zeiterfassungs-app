@@ -630,4 +630,4 @@ with tab_kat:
                 save_passwords(passwords)
                 st.success("Passwort erfolgreich geändert.")
 
-st.markdown('<div class="wm-footer"><strong>Walter Meier (Fertigungslösungen) AG</strong></div>', unsafe_allow_html=True)
+st.markdown('<div class="wm-footer"><strong>Walter Meier (Fertigungslösungen) AG</strong><br>Support: Dominic Mathys · <a href="mailto:Dominic.Mathys@waltermeier.solutions" style="color:#aaa;">Dominic.Mathys@waltermeier.solutions</a></div>', unsafe_allow_html=True)
