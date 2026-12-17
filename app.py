@@ -219,10 +219,13 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# ── Dateien ───────────────────────────────────────────────────────────────────
-ENTRIES_FILE    = "zeiterfassung_eintraege.csv"
-KATEGORIEN_FILE = "zeiterfassung_kategorien.json"
-PASSWORDS_FILE  = "zeiterfassung_passwords.json"
+# ── Supabase ──────────────────────────────────────────────────────────────────
+from supabase import create_client
+
+SUPABASE_URL = st.secrets["SUPABASE_URL"]
+SUPABASE_KEY = st.secrets["SUPABASE_KEY"]
+
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 ENTRY_COLS = ["id", "person", "kategorie", "datum", "start", "ende", "stunden", "notiz", "erfasst_am"]
 DEFAULT_KATEGORIEN = ["Meeting", "Workshop", "Projekttask"]
@@ -230,10 +233,9 @@ ADMIN_USER = "Thomas Wicki"
 
 
 def load_entries() -> pd.DataFrame:
-    if os.path.exists(ENTRIES_FILE):
-        df = pd.read_csv(ENTRIES_FILE, dtype=str)
-        if "projekt" in df.columns and "kategorie" not in df.columns:
-            df = df.rename(columns={"projekt": "kategorie"})
+    res = supabase.table("eintraege").select("*").execute()
+    if res.data:
+        df = pd.DataFrame(res.data)
         for c in ENTRY_COLS:
             if c not in df.columns:
                 df[c] = ""
@@ -241,36 +243,50 @@ def load_entries() -> pd.DataFrame:
     return pd.DataFrame(columns=ENTRY_COLS)
 
 
-def save_entries(df: pd.DataFrame):
-    df.to_csv(ENTRIES_FILE, index=False)
+def save_entry(row: dict):
+    supabase.table("eintraege").insert(row).execute()
+
+
+def delete_entry(entry_id: str):
+    supabase.table("eintraege").delete().eq("id", entry_id).execute()
+
+
+def delete_entries_for_person(person: str):
+    supabase.table("eintraege").delete().eq("person", person).execute()
+
+
+def delete_all_entries():
+    supabase.table("eintraege").delete().neq("id", 0).execute()
 
 
 def load_kategorien() -> list:
-    if os.path.exists(KATEGORIEN_FILE):
-        with open(KATEGORIEN_FILE) as f:
-            return json.load(f)
-    old = "zeiterfassung_projekte.json"
-    if os.path.exists(old):
-        with open(old) as f:
-            return json.load(f)
+    res = supabase.table("kategorien").select("name").execute()
+    if res.data:
+        return [r["name"] for r in res.data]
     return DEFAULT_KATEGORIEN.copy()
 
 
-def save_kategorien(kategorien: list):
-    with open(KATEGORIEN_FILE, "w") as f:
-        json.dump(kategorien, f)
+def save_kategorie(name: str):
+    supabase.table("kategorien").insert({"name": name}).execute()
+
+
+def delete_kategorie(name: str):
+    supabase.table("kategorien").delete().eq("name", name).execute()
 
 
 def load_passwords() -> dict:
-    if os.path.exists(PASSWORDS_FILE):
-        with open(PASSWORDS_FILE) as f:
-            return json.load(f)
+    res = supabase.table("passwords").select("*").execute()
+    if res.data:
+        return {r["person"]: r["pw_hash"] for r in res.data}
     return {}
 
 
-def save_passwords(passwords: dict):
-    with open(PASSWORDS_FILE, "w") as f:
-        json.dump(passwords, f)
+def save_password(person: str, pw_hash: str):
+    supabase.table("passwords").upsert({"person": person, "pw_hash": pw_hash}).execute()
+
+
+def delete_password(person: str):
+    supabase.table("passwords").delete().eq("person", person).execute()
 
 
 def hash_pw(pw: str) -> str:
@@ -279,12 +295,6 @@ def hash_pw(pw: str) -> str:
 
 def is_admin(name: str) -> bool:
     return name.lower() == ADMIN_USER.lower()
-
-
-def next_id(df: pd.DataFrame) -> str:
-    if df.empty:
-        return "1"
-    return str(int(df["id"].astype(int).max()) + 1)
 
 
 def float_to_hhmm(h: float) -> str:
@@ -317,19 +327,20 @@ if not st.session_state.person or not st.session_state.authenticated:
             st.error("Bitte Namen eingeben.")
         elif not pw:
             st.error("Bitte Passwort eingeben.")
-        elif name not in passwords:
-            passwords[name] = hash_pw(pw)
-            save_passwords(passwords)
-            st.session_state.person = name
-            st.session_state.authenticated = True
-            st.success(f"Willkommen {name}! Passwort wurde gesetzt.")
-            st.rerun()
-        elif passwords[name] == hash_pw(pw):
-            st.session_state.person = name
-            st.session_state.authenticated = True
-            st.rerun()
         else:
-            st.error("Falsches Passwort.")
+            passwords = load_passwords()
+            if name not in passwords:
+                save_password(name, hash_pw(pw))
+                st.session_state.person = name
+                st.session_state.authenticated = True
+                st.success(f"Willkommen {name}! Passwort wurde gesetzt.")
+                st.rerun()
+            elif passwords[name] == hash_pw(pw):
+                st.session_state.person = name
+                st.session_state.authenticated = True
+                st.rerun()
+            else:
+                st.error("Falsches Passwort.")
 
     st.caption("Erster Login: Passwort wird automatisch gesetzt.")
     st.stop()
@@ -389,9 +400,7 @@ with tab_new:
             st.error("Endzeit muss nach der Startzeit liegen.")
         else:
             diff = (ende_dt - start_dt).seconds / 3600
-            df = load_entries()
             new_row = {
-                "id":         next_id(df),
                 "person":     person,
                 "kategorie":  kategorie,
                 "datum":      datum.isoformat(),
@@ -401,8 +410,7 @@ with tab_new:
                 "notiz":      notiz.strip(),
                 "erfasst_am": datetime.now().strftime("%d.%m.%Y %H:%M")
             }
-            df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
-            save_entries(df)
+            save_entry(new_row)
             st.success(f"[ok] {float_to_hhmm(diff)} auf **{kategorie}** gespeichert!")
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -438,9 +446,7 @@ with tab_my:
                     st.write(f"**Notiz:** {row['notiz']}")
                 st.caption(f"Erfasst am {row['erfasst_am']}")
                 if st.button("[ x ] Löschen", key=f"del_{row['id']}"):
-                    df_all = load_entries()
-                    df_all = df_all[df_all["id"] != row["id"]]
-                    save_entries(df_all)
+                    delete_entry(str(row["id"]))
                     st.success("Eintrag gelöscht.")
                     st.rerun()
 
@@ -538,8 +544,7 @@ with tab_kat:
         col_p.write(f"[ - ] {k}")
         if k not in DEFAULT_KATEGORIEN:
             if col_d.button("[ x ]", key=f"dkat_{k}", help=f"{k} löschen"):
-                kategorien.remove(k)
-                save_kategorien(kategorien)
+                delete_kategorie(k)
                 st.success(f"Kategorie '{k}' gelöscht.")
                 st.rerun()
 
@@ -553,8 +558,7 @@ with tab_kat:
             elif new_kat.strip() in kategorien:
                 st.warning("Diese Kategorie existiert bereits.")
             else:
-                kategorien.append(new_kat.strip())
-                save_kategorien(kategorien)
+                save_kategorie(new_kat.strip())
                 st.success(f"Kategorie '{new_kat.strip()}' erstellt!")
                 st.rerun()
 
@@ -577,12 +581,9 @@ with tab_kat:
                     del_zeiten = st.checkbox(f"Auch alle Zeiteinträge von {u} löschen", key=f"delz_{u}", value=True)
                     col_ja, col_nein = st.columns(2)
                     if col_ja.button("[ ! ] Ja, löschen", key=f"ja_{u}"):
-                        del passwords_admin[u]
-                        save_passwords(passwords_admin)
+                        delete_password(u)
                         if del_zeiten:
-                            df_all = load_entries()
-                            df_all = df_all[df_all["person"] != u]
-                            save_entries(df_all)
+                            delete_entries_for_person(u)
                             st.success(f"Benutzer '{u}' und alle Einträge gelöscht.")
                         else:
                             st.success(f"Benutzer '{u}' gelöscht (Einträge behalten).")
@@ -602,8 +603,7 @@ with tab_kat:
             st.error("Wirklich alle Zeiteinträge aller Benutzer löschen? Diese Aktion kann nicht rückgängig gemacht werden.")
             col_r1, col_r2 = st.columns(2)
             if col_r1.button("[ ! ] Ja, alle löschen"):
-                if os.path.exists(ENTRIES_FILE):
-                    os.remove(ENTRIES_FILE)
+                delete_all_entries()
                 st.session_state.pop("confirm_reset", None)
                 st.success("Alle Zeiteinträge wurden gelöscht.")
                 st.rerun()
@@ -626,8 +626,7 @@ with tab_kat:
             elif new_pw != new_pw2:
                 st.error("Passwörter stimmen nicht überein.")
             else:
-                passwords[person] = hash_pw(new_pw)
-                save_passwords(passwords)
+                save_password(person, hash_pw(new_pw))
                 st.success("Passwort erfolgreich geändert.")
 
 st.markdown('<div class="wm-footer"><strong>Walter Meier (Fertigungslösungen) AG</strong><br>Support: Dominic Mathys · <a href="mailto:Dominic.Mathys@waltermeier.solutions" style="color:#aaa;">Dominic.Mathys@waltermeier.solutions</a></div>', unsafe_allow_html=True)
